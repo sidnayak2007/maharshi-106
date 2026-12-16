@@ -1,0 +1,828 @@
+import * as THREE from 'three';
+
+function makeCanvas(w, h) {
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  return { canvas, ctx: canvas.getContext('2d') };
+}
+
+function finalizeTexture(canvas, { repeatX = 1, repeatY = 1, srgb = true } = {}) {
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+export function createPlasterBumpMap(repeatX = 2, repeatY = 2) {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 6500; i++) {
+    const v = 96 + Math.floor(Math.random() * 64);
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    ctx.fillRect(Math.random() * 512, Math.random() * 512, 1 + Math.random() * 2.5, 1 + Math.random() * 2.5);
+  }
+  drawGrimeBlobs(ctx, [
+    { x: 180, y: 200, r: 120, color: 'rgba(105,105,105,0.22)' },
+    { x: 380, y: 360, r: 140, color: 'rgba(155,155,155,0.20)' }
+  ]);
+  return finalizeTexture(canvas, { repeatX, repeatY, srgb: false });
+}
+
+export function createTileBumpMap(repeatX = 4, repeatY = 4, grid = 2) {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  ctx.fillStyle = '#dadada';
+  ctx.fillRect(0, 0, 512, 512);
+  const step = 512 / grid;
+  ctx.strokeStyle = '#383838';
+  ctx.lineWidth = 6;
+  for (let i = 0; i <= 512; i += step) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+  }
+  addNoise(ctx, 512, 512, 0.025, 1200);
+  return finalizeTexture(canvas, { repeatX, repeatY, srgb: false });
+}
+
+export function createConcreteBumpMap(repeatX = 6, repeatY = 6) {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 8000; i++) {
+    const v = 70 + Math.floor(Math.random() * 115);
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    ctx.fillRect(Math.random() * 512, Math.random() * 512, 1.5 + Math.random() * 3.5, 1.5 + Math.random() * 3.5);
+  }
+  ctx.strokeStyle = 'rgba(40,40,40,0.45)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(60, 80); ctx.lineTo(140, 190); ctx.lineTo(120, 290);
+  ctx.moveTo(340, 210); ctx.lineTo(410, 330); ctx.lineTo(460, 440);
+  ctx.stroke();
+  return finalizeTexture(canvas, { repeatX, repeatY, srgb: false });
+}
+
+function addNoise(ctx, w, h, alpha = 0.05, count = 3500) {
+  for (let i = 0; i < count; i++) {
+    const x = Math.random() * w;
+    const y = Math.random() * h;
+    const r = 0.5 + Math.random() * 2.2;
+    const dark = Math.random() > 0.45;
+    ctx.fillStyle = dark ? `rgba(25,18,12,${alpha})` : `rgba(255,248,235,${alpha * 0.7})`;
+    ctx.fillRect(x, y, r, r);
+  }
+}
+
+function drawGrimeBlobs(ctx, blobs) {
+  for (const b of blobs) {
+    const grad = ctx.createRadialGradient(b.x, b.y, b.r * 0.1, b.x, b.y, b.r);
+    grad.addColorStop(0, b.color);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.ellipse(b.x, b.y, b.r * (b.sx || 1), b.r * (b.sy || 1), 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+export function createCreamWallTexture(variant = 'plain') {
+  const { canvas, ctx } = makeCanvas(1024, 1024);
+  ctx.fillStyle = '#ddd0b8';
+  ctx.fillRect(0, 0, 1024, 1024);
+
+  // Subtle organic plaster variation & hairline aging
+  drawGrimeBlobs(ctx, [
+    { x: 220, y: 800, r: 280, color: 'rgba(95,78,56,0.08)', sx: 1.7, sy: 0.7 },
+    { x: 760, y: 740, r: 260, color: 'rgba(85,70,50,0.07)', sx: 1.5, sy: 0.8 },
+    { x: 500, y: 200, r: 300, color: 'rgba(245,238,224,0.12)', sx: 1.8, sy: 0.9 },
+    { x: 350, y: 950, r: 340, color: 'rgba(65,52,38,0.09)', sx: 2.2, sy: 0.3 }
+  ]);
+  // Faint hairline plaster cracks
+  ctx.strokeStyle = 'rgba(70,58,44,0.16)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(180, 140); ctx.lineTo(205, 220); ctx.lineTo(195, 310);
+  ctx.moveTo(740, 260); ctx.lineTo(760, 340); ctx.lineTo(750, 410);
+  ctx.stroke();
+
+  if (variant === 'livingWest') {
+    // Heavy dark sofa/furniture grime smear on North-West section (left wall in Image 3)
+    drawGrimeBlobs(ctx, [
+      { x: 220, y: 710, r: 220, color: 'rgba(42,32,22,0.28)', sx: 1.4, sy: 0.65 },
+      { x: 380, y: 690, r: 190, color: 'rgba(38,28,18,0.24)', sx: 1.3, sy: 0.55 },
+      { x: 140, y: 780, r: 170, color: 'rgba(48,36,24,0.22)', sx: 1.2, sy: 0.6 },
+      { x: 280, y: 920, r: 220, color: 'rgba(45,35,25,0.16)', sx: 1.6, sy: 0.35 }
+    ]);
+  } else if (variant === 'dirtySwitch') {
+    drawGrimeBlobs(ctx, [
+      { x: 512, y: 512, r: 220, color: 'rgba(35,28,20,0.28)', sx: 1.2, sy: 1.0 }
+    ]);
+  }
+
+  addNoise(ctx, 1024, 1024, 0.045, 5000);
+  // Subtle ambient dirt gradient near skirting & ceiling corners
+  const topGrad = ctx.createLinearGradient(0, 0, 0, 180);
+  topGrad.addColorStop(0, 'rgba(35,28,20,0.18)');
+  topGrad.addColorStop(1, 'rgba(35,28,20,0)');
+  ctx.fillStyle = topGrad;
+  ctx.fillRect(0, 0, 1024, 180);
+  const botGrad = ctx.createLinearGradient(0, 840, 0, 1024);
+  botGrad.addColorStop(0, 'rgba(42,34,24,0)');
+  botGrad.addColorStop(1, 'rgba(42,34,24,0.22)');
+  ctx.fillStyle = botGrad;
+  ctx.fillRect(0, 840, 1024, 184);
+  return finalizeTexture(canvas);
+}
+
+export function createMustardWallTexture(variant = 'plain') {
+  const { canvas, ctx } = makeCanvas(1024, 1024);
+  ctx.fillStyle = '#c48929';
+  ctx.fillRect(0, 0, 1024, 1024);
+
+  // Subtle uneven paint roll texture
+  drawGrimeBlobs(ctx, [
+    { x: 260, y: 260, r: 300, color: 'rgba(220,165,65,0.14)', sx: 1.5, sy: 1.0 },
+    { x: 780, y: 400, r: 280, color: 'rgba(130,80,18,0.12)', sx: 1.3, sy: 1.1 }
+  ]);
+
+  if (variant === 'livingBack') {
+    // Rusty brown-soot smudges on lower-left half (Image 3)
+    drawGrimeBlobs(ctx, [
+      { x: 260, y: 700, r: 240, color: 'rgba(85,38,12,0.34)', sx: 1.8, sy: 0.55 },
+      { x: 470, y: 730, r: 210, color: 'rgba(78,34,10,0.30)', sx: 1.6, sy: 0.5 },
+      { x: 420, y: 845, r: 190, color: 'rgba(92,42,14,0.28)', sx: 1.9, sy: 0.42 },
+      { x: 180, y: 860, r: 160, color: 'rgba(70,30,10,0.22)', sx: 1.5, sy: 0.4 }
+    ]);
+  }
+
+  addNoise(ctx, 1024, 1024, 0.05, 5000);
+  return finalizeTexture(canvas);
+}
+
+export function createDustyTileFloorTexture(tone = 'main', repeatX = 6, repeatY = 6) {
+  const { canvas, ctx } = makeCanvas(1024, 1024);
+
+  if (tone === 'corridor') {
+    ctx.fillStyle = '#68706d';
+    ctx.fillRect(0, 0, 1024, 1024);
+    // Natural Kota stone & cement slab tonal variation
+    const slabTones = ['rgba(128,134,128,0.22)', 'rgba(84,90,88,0.20)', 'rgba(112,116,110,0.18)', 'rgba(92,98,94,0.22)'];
+    for (let gx = 0; gx < 2; gx++) {
+      for (let gy = 0; gy < 2; gy++) {
+        ctx.fillStyle = slabTones[(gx * 2 + gy) % 4];
+        ctx.fillRect(gx * 512, gy * 512, 512, 512);
+      }
+    }
+    drawGrimeBlobs(ctx, [
+      { x: 300, y: 400, r: 290, color: 'rgba(26,30,28,0.28)', sx: 1.5, sy: 1.1 },
+      { x: 760, y: 720, r: 260, color: 'rgba(175,175,165,0.16)', sx: 1.3, sy: 0.9 },
+      { x: 480, y: 180, r: 220, color: 'rgba(42,38,32,0.22)', sx: 1.8, sy: 0.6 }
+    ]);
+    // Large stone slab seams
+    ctx.strokeStyle = 'rgba(24,26,25,0.52)';
+    ctx.lineWidth = 4;
+    for (let i = 0; i <= 1024; i += 512) {
+      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 1024); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(1024, i); ctx.stroke();
+    }
+    addNoise(ctx, 1024, 1024, 0.085, 7000);
+  } else if (tone === 'passage') {
+    ctx.fillStyle = '#4c4842';
+    ctx.fillRect(0, 0, 1024, 1024);
+    for (let i = 0; i < 9500; i++) {
+      ctx.fillStyle = Math.random() > 0.45 ? 'rgba(175,166,152,0.28)' : 'rgba(26,24,20,0.34)';
+      ctx.fillRect(Math.random() * 1024, Math.random() * 1024, 2 + Math.random() * 3, 2 + Math.random() * 3);
+    }
+    addNoise(ctx, 1024, 1024, 0.04, 2000);
+  } else {
+    // Main apartment vitrified beige/cream tiles with subtle organic dust & specks
+    ctx.fillStyle = '#bfb39e';
+    ctx.fillRect(0, 0, 1024, 1024);
+
+    // Very subtle tile-to-tile tone variation (2x2 grid per repeat)
+    const tones = ['rgba(208,195,174,0.16)', 'rgba(178,165,144,0.14)', 'rgba(194,181,160,0.15)', 'rgba(168,155,136,0.16)'];
+    for (let gx = 0; gx < 2; gx++) {
+      for (let gy = 0; gy < 2; gy++) {
+        ctx.fillStyle = tones[(gx * 2 + gy) % 4];
+        ctx.fillRect(gx * 512, gy * 512, 512, 512);
+      }
+    }
+
+    // Crisp narrow grout lines
+    ctx.strokeStyle = 'rgba(92,82,68,0.38)';
+    ctx.lineWidth = 3;
+    for (let i = 0; i <= 1024; i += 512) {
+      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 1024); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(1024, i); ctx.stroke();
+    }
+
+    // Soft broad dust sweep (no dark polka-dots)
+    drawGrimeBlobs(ctx, [
+      { x: 320, y: 310, r: 290, color: 'rgba(92,78,60,0.09)', sx: 1.7, sy: 1.1 },
+      { x: 760, y: 690, r: 310, color: 'rgba(82,70,54,0.10)', sx: 1.5, sy: 1.4 }
+    ]);
+
+    // Fine scattered abandoned dirt specks, flakes & tiny debris
+    for (let i = 0; i < 360; i++) {
+      const x = Math.random() * 1024;
+      const y = Math.random() * 1024;
+      const w = 1.5 + Math.random() * 4.5;
+      const h = 1.0 + Math.random() * 3.0;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.random() * Math.PI);
+      ctx.fillStyle = Math.random() > 0.35 ? 'rgba(42,32,24,0.48)' : 'rgba(96,80,62,0.36)';
+      ctx.fillRect(-w / 2, -h / 2, w, h);
+      ctx.restore();
+    }
+    addNoise(ctx, 1024, 1024, 0.045, 5500);
+  }
+
+  return finalizeTexture(canvas, { repeatX, repeatY });
+}
+
+export function createGraniteSkirtingTexture() {
+  const { canvas, ctx } = makeCanvas(512, 128);
+  ctx.fillStyle = '#7e7d78';
+  ctx.fillRect(0, 0, 512, 128);
+  for (let i = 0; i < 4000; i++) {
+    const r = Math.random();
+    ctx.fillStyle = r < 0.35 ? '#484844' : r < 0.7 ? '#a9a7a0' : '#2f2f2c';
+    ctx.fillRect(Math.random() * 512, Math.random() * 128, 2, 2);
+  }
+  return finalizeTexture(canvas, { repeatX: 6, repeatY: 1 });
+}
+
+export function createStainedGlassTexture() {
+  const { canvas, ctx } = makeCanvas(1024, 512);
+  ctx.fillStyle = '#221410';
+  ctx.fillRect(0, 0, 1024, 512);
+
+  const palette = ['#e88a68', '#f2bd57', '#67a6d1', '#d95b72', '#f3dfc1', '#a46cb5', '#d97834'];
+  // Draw bold stained glass mosaic patches matching Image 1
+  for (let i = 0; i < 130; i++) {
+    const cx = Math.random() * 1024;
+    const cy = Math.random() * 512;
+    const rw = 26 + Math.random() * 68;
+    const rh = 24 + Math.random() * 60;
+    ctx.fillStyle = palette[i % palette.length];
+    ctx.strokeStyle = '#180f0c';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    if (i % 4 === 0) {
+      ctx.arc(cx, cy, rw * 0.45, 0, Math.PI * 2);
+    } else {
+      ctx.moveTo(cx - rw * 0.5, cy - rh * 0.3);
+      ctx.quadraticCurveTo(cx, cy - rh * 0.7, cx + rw * 0.5, cy);
+      ctx.quadraticCurveTo(cx + rw * 0.2, cy + rh * 0.6, cx - rw * 0.4, cy + rh * 0.4);
+      ctx.closePath();
+    }
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Concentric motif rings visible in Image 1
+  for (const ring of [{ x: 180, y: 410 }, { x: 510, y: 240 }, { x: 820, y: 390 }]) {
+    ctx.strokeStyle = '#140c09';
+    ctx.lineWidth = 6;
+    ctx.fillStyle = '#f2bd57';
+    ctx.beginPath(); ctx.arc(ring.x, ring.y, 44, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#d95b72';
+    ctx.beginPath(); ctx.arc(ring.x, ring.y, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+
+  return finalizeTexture(canvas);
+}
+
+export function createPlaidCurtainTexture() {
+  const { canvas, ctx } = makeCanvas(512, 1024);
+  ctx.fillStyle = '#d8d5c8';
+  ctx.fillRect(0, 0, 512, 1024);
+
+  // Vertical blue stripes
+  for (let x = 0; x < 512; x += 64) {
+    ctx.fillStyle = 'rgba(42, 74, 112, 0.72)';
+    ctx.fillRect(x, 0, 28, 1024);
+    ctx.fillStyle = 'rgba(72, 112, 152, 0.35)';
+    ctx.fillRect(x + 32, 0, 8, 1024);
+  }
+  // Horizontal blue stripes
+  for (let y = 0; y < 1024; y += 64) {
+    ctx.fillStyle = 'rgba(38, 68, 106, 0.65)';
+    ctx.fillRect(0, y, 512, 26);
+    ctx.fillStyle = 'rgba(72, 112, 152, 0.3)';
+    ctx.fillRect(0, y + 32, 512, 8);
+  }
+  // Dust near bottom hem
+  const grad = ctx.createLinearGradient(0, 820, 0, 1024);
+  grad.addColorStop(0, 'rgba(60,48,32,0)');
+  grad.addColorStop(1, 'rgba(55,44,30,0.42)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 820, 512, 204);
+
+  addNoise(ctx, 512, 1024, 0.04, 2000);
+  return finalizeTexture(canvas);
+}
+
+export function createTeluguCalendarTexture() {
+  const { canvas, ctx } = makeCanvas(512, 720);
+  ctx.fillStyle = '#efe9dc';
+  ctx.fillRect(0, 0, 512, 720);
+
+  // Upper devotional artwork background
+  ctx.fillStyle = '#2b1b42';
+  ctx.fillRect(16, 16, 480, 390);
+
+  // Golden temple arch frame
+  ctx.strokeStyle = '#e0a938';
+  ctx.lineWidth = 22;
+  ctx.strokeRect(34, 34, 444, 354);
+  ctx.beginPath();
+  ctx.arc(256, 190, 145, Math.PI, 0);
+  ctx.stroke();
+
+  // Deity shrine silhouette & bright garlands
+  ctx.fillStyle = '#f2c14e';
+  ctx.beginPath();
+  ctx.arc(256, 175, 48, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#1a1118';
+  ctx.fillRect(210, 170, 92, 175);
+  // White sacred namam & gold crown
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(247, 150, 18, 22);
+  ctx.fillStyle = '#f5c74c';
+  ctx.beginPath();
+  ctx.moveTo(228, 145); ctx.lineTo(256, 92); ctx.lineTo(284, 145); ctx.closePath();
+  ctx.fill();
+  // Garland arcs
+  ctx.strokeStyle = '#d9383a';
+  ctx.lineWidth = 10;
+  ctx.beginPath(); ctx.arc(256, 235, 58, 0.2, Math.PI - 0.2); ctx.stroke();
+  ctx.strokeStyle = '#f5e242';
+  ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.arc(256, 245, 72, 0.2, Math.PI - 0.2); ctx.stroke();
+
+  // Red banner strip
+  ctx.fillStyle = '#9e1c20';
+  ctx.fillRect(16, 412, 480, 46);
+  ctx.fillStyle = '#ffe596';
+  ctx.font = 'bold 22px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('శ్రీ కాళహస్తీశ్వర దేవస్థానం', 256, 443);
+
+  // Calendar grid below
+  ctx.fillStyle = '#f6f2e9';
+  ctx.fillRect(16, 462, 480, 242);
+  ctx.strokeStyle = '#c5bdb0';
+  ctx.lineWidth = 2;
+  for (let c = 0; c <= 7; c++) {
+    ctx.beginPath(); ctx.moveTo(24 + c * 66, 480); ctx.lineTo(24 + c * 66, 688); ctx.stroke();
+  }
+  for (let r = 0; r <= 5; r++) {
+    ctx.beginPath(); ctx.moveTo(24, 480 + r * 41); ctx.lineTo(486, 480 + r * 41); ctx.stroke();
+  }
+  ctx.font = '14px sans-serif';
+  let day = 1;
+  for (let r = 0; r < 5; r++) {
+    for (let c = 0; c < 7; c++) {
+      if (day <= 31) {
+        ctx.fillStyle = c === 0 ? '#a82222' : '#33302c';
+        ctx.fillText(String(day), 57 + c * 66, 506 + r * 41);
+        day++;
+      }
+    }
+  }
+  return finalizeTexture(canvas);
+}
+
+export function createNewspaperTexture() {
+  const { canvas, ctx } = makeCanvas(512, 640);
+  ctx.fillStyle = '#b48753';
+  ctx.fillRect(0, 0, 512, 640);
+  ctx.fillStyle = '#2d2319';
+  ctx.fillRect(24, 24, 464, 34);
+  ctx.fillStyle = '#473828';
+  // Columns of text lines & photo blocks
+  for (let col = 0; col < 3; col++) {
+    const x = 24 + col * 158;
+    for (let y = 78; y < 600; y += 14) {
+      if (col === 1 && y > 160 && y < 310) continue;
+      ctx.fillRect(x, y, 138, 6);
+    }
+  }
+  ctx.fillStyle = '#33281d';
+  ctx.fillRect(182, 165, 144, 135);
+  addNoise(ctx, 512, 640, 0.08, 2500);
+  return finalizeTexture(canvas);
+}
+
+export function createPoojaTilesTexture(repeatX = 4, repeatY = 6) {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  ctx.fillStyle = '#cbc1b0';
+  ctx.fillRect(0, 0, 512, 512);
+  ctx.strokeStyle = '#5f5549';
+  ctx.lineWidth = 4;
+  for (let i = 0; i <= 512; i += 256) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+  }
+  drawGrimeBlobs(ctx, [
+    { x: 180, y: 180, r: 120, color: 'rgba(60,48,34,0.12)' },
+    { x: 390, y: 380, r: 100, color: 'rgba(55,44,30,0.14)' }
+  ]);
+  addNoise(ctx, 512, 512, 0.05, 1500);
+  return finalizeTexture(canvas, { repeatX, repeatY });
+}
+
+export function createDeityTileTexture(index = 0) {
+  const { canvas, ctx } = makeCanvas(256, 256);
+  ctx.fillStyle = '#d4cbb8';
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.strokeStyle = '#625648';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(3, 3, 250, 250);
+
+  const bgColors = ['#8c2b22', '#263a6b', '#944a1c', '#6e2349'];
+  ctx.fillStyle = bgColors[index % 4];
+  ctx.fillRect(24, 24, 208, 208);
+
+  // Ornate gold arch
+  ctx.strokeStyle = '#e6b84c';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(32, 32, 192, 192);
+
+  // Deity silhouette + halo
+  ctx.fillStyle = '#f5cb5c';
+  ctx.beginPath();
+  ctx.arc(128, 102, 36, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = index === 1 ? '#1e161a' : '#d96b38';
+  ctx.beginPath();
+  ctx.arc(128, 106, 22, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#e89d3c';
+  ctx.fillRect(92, 130, 72, 82);
+  ctx.fillStyle = '#c42b2b';
+  ctx.fillRect(102, 146, 52, 58);
+
+  return finalizeTexture(canvas);
+}
+
+export function createDoorWoodTexture(hex = '#523121', grime = true) {
+  const { canvas, ctx } = makeCanvas(512, 1024);
+  ctx.fillStyle = hex;
+  ctx.fillRect(0, 0, 512, 1024);
+
+  // Subtle painted surface variation & faint wood brush strokes (no harsh stripes)
+  for (let i = 0; i < 120; i++) {
+    const x = Math.random() * 512;
+    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(0,0,0,0.025)' : 'rgba(255,235,210,0.02)';
+    ctx.fillRect(x, 0, 4 + Math.random() * 14, 1024);
+  }
+
+  if (grime) {
+    drawGrimeBlobs(ctx, [
+      { x: 380, y: 520, r: 155, color: 'rgba(26,18,12,0.30)', sx: 0.9, sy: 1.4 },
+      { x: 256, y: 930, r: 230, color: 'rgba(28,20,14,0.28)', sx: 1.6, sy: 0.5 },
+      { x: 220, y: 280, r: 190, color: 'rgba(48,38,28,0.12)', sx: 1.2, sy: 1.4 }
+    ]);
+  }
+  addNoise(ctx, 512, 1024, 0.05, 3200);
+  return finalizeTexture(canvas);
+}
+
+export function createDoor106PlaqueTexture() {
+  const { canvas, ctx } = makeCanvas(512, 256);
+  ctx.fillStyle = '#291c13';
+  ctx.fillRect(0, 0, 512, 256);
+  ctx.strokeStyle = '#c2984b';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(12, 12, 488, 232);
+
+  ctx.fillStyle = '#dfc07c';
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 42px Georgia, serif';
+  ctx.fillText('MAHARSHI', 256, 102);
+
+  ctx.font = 'bold 74px Georgia, serif';
+  ctx.fillText('106', 256, 198);
+  addNoise(ctx, 512, 256, 0.06, 900);
+  return finalizeTexture(canvas);
+}
+
+export function createSoftSmudgeTexture() {
+  const { canvas, ctx } = makeCanvas(256, 256);
+  const grad = ctx.createRadialGradient(128, 128, 16, 128, 128, 120);
+  grad.addColorStop(0, 'rgba(38,30,22,0.52)');
+  grad.addColorStop(0.55, 'rgba(42,34,25,0.22)');
+  grad.addColorStop(1, 'rgba(42,34,25,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 256);
+  return finalizeTexture(canvas);
+}
+
+export function createKitchenFruitTileTexture(variant = 0) {
+  const { canvas, ctx } = makeCanvas(256, 256);
+  ctx.fillStyle = '#ddd7cc';
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.strokeStyle = '#8b8275';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(2, 2, 252, 252);
+
+  if (variant === 0) {
+    // Orange/mango cluster
+    ctx.fillStyle = '#d96b1f';
+    ctx.beginPath(); ctx.arc(118, 142, 46, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#e8a825';
+    ctx.beginPath(); ctx.arc(154, 134, 34, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#3c7a32';
+    ctx.beginPath(); ctx.ellipse(128, 86, 28, 12, -0.4, 0, Math.PI * 2); ctx.fill();
+  } else if (variant === 1) {
+    // Fruit basket
+    ctx.fillStyle = '#7a4b24';
+    ctx.beginPath();
+    ctx.arc(128, 135, 62, 0, Math.PI);
+    ctx.fill();
+    ctx.fillStyle = '#c9322c';
+    ctx.beginPath(); ctx.arc(105, 118, 22, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#6da832';
+    ctx.beginPath(); ctx.arc(142, 116, 24, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#e8b62c';
+    ctx.beginPath(); ctx.arc(124, 102, 20, 0, Math.PI * 2); ctx.fill();
+  } else {
+    // Bread & greens / red chilies
+    ctx.fillStyle = '#b57b38';
+    ctx.beginPath(); ctx.ellipse(122, 140, 48, 34, 0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#c42923';
+    ctx.beginPath(); ctx.ellipse(152, 118, 14, 38, -0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#477a34';
+    ctx.fillRect(102, 88, 34, 14);
+  }
+  addNoise(ctx, 256, 256, 0.04, 500);
+  return finalizeTexture(canvas);
+}
+
+export function createAmarsalBoxTexture(label = 'AMARSAL') {
+  const { canvas, ctx } = makeCanvas(256, 384);
+  ctx.fillStyle = '#e5cf9c';
+  ctx.fillRect(0, 0, 256, 384);
+  ctx.strokeStyle = '#9e2622';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(10, 10, 236, 364);
+
+  // Red/maroon top brand band
+  ctx.fillStyle = '#a82222';
+  ctx.fillRect(18, 20, 220, 56);
+  ctx.fillStyle = '#fff5d6';
+  ctx.font = 'bold 28px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(label, 128, 56);
+
+  // Inner oval portrait motif
+  ctx.fillStyle = '#f2e8d2';
+  ctx.beginPath(); ctx.ellipse(128, 220, 74, 110, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#2d4b78';
+  ctx.beginPath(); ctx.ellipse(128, 265, 48, 56, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#c98e68';
+  ctx.beginPath(); ctx.arc(128, 178, 24, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#1f1614';
+  ctx.beginPath(); ctx.arc(128, 168, 26, Math.PI, 0); ctx.fill();
+
+  addNoise(ctx, 256, 384, 0.06, 900);
+  return finalizeTexture(canvas);
+}
+
+export function createWashroomTilesTexture(hex = '#8a9299', repeatX = 4, repeatY = 5) {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  ctx.fillStyle = hex;
+  ctx.fillRect(0, 0, 512, 512);
+  ctx.strokeStyle = 'rgba(32,34,38,0.48)';
+  ctx.lineWidth = 4;
+  for (let i = 0; i <= 512; i += 256) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+  }
+  drawGrimeBlobs(ctx, [
+    { x: 160, y: 200, r: 120, color: 'rgba(28,24,20,0.14)' },
+    { x: 380, y: 390, r: 110, color: 'rgba(32,26,22,0.15)' }
+  ]);
+  addNoise(ctx, 512, 512, 0.05, 1600);
+  return finalizeTexture(canvas, { repeatX, repeatY });
+}
+
+export function createDampCeilingTexture() {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  ctx.fillStyle = '#c8c0b4';
+  ctx.fillRect(0, 0, 512, 512);
+  drawGrimeBlobs(ctx, [
+    { x: 180, y: 160, r: 140, color: 'rgba(65,58,50,0.34)', sx: 1.4, sy: 0.9 },
+    { x: 360, y: 310, r: 150, color: 'rgba(55,48,42,0.30)', sx: 1.2, sy: 1.2 },
+    { x: 250, y: 420, r: 110, color: 'rgba(85,78,70,0.25)', sx: 1.6, sy: 0.7 }
+  ]);
+  addNoise(ctx, 512, 512, 0.08, 2500);
+  return finalizeTexture(canvas);
+}
+
+export function createLilacWallTexture() {
+  const { canvas, ctx } = makeCanvas(1024, 1024);
+  ctx.fillStyle = '#b4a6b3';
+  ctx.fillRect(0, 0, 1024, 1024);
+
+  // Dark headboard/bed smudge on lower-left + general age patina along bottom
+  drawGrimeBlobs(ctx, [
+    { x: 220, y: 740, r: 220, color: 'rgba(42,34,38,0.34)', sx: 1.4, sy: 0.75 },
+    { x: 340, y: 820, r: 190, color: 'rgba(48,38,42,0.26)', sx: 1.5, sy: 0.55 },
+    { x: 640, y: 860, r: 260, color: 'rgba(55,46,50,0.16)', sx: 1.8, sy: 0.45 }
+  ]);
+  addNoise(ctx, 1024, 1024, 0.05, 4500);
+  return finalizeTexture(canvas);
+}
+
+export function createBrocadeCurtainTexture() {
+  const { canvas, ctx } = makeCanvas(256, 512);
+  ctx.fillStyle = '#473626';
+  ctx.fillRect(0, 0, 256, 512);
+
+  // Top grey fabric header band (exact match to Photos 2-4)
+  ctx.fillStyle = '#8b8a82';
+  ctx.fillRect(0, 0, 256, 62);
+  ctx.fillStyle = '#625648';
+  ctx.fillRect(0, 58, 256, 8);
+
+  // Gold-tan floral damask/brocade motifs
+  ctx.strokeStyle = '#b8965c';
+  ctx.fillStyle = '#a38049';
+  ctx.lineWidth = 3;
+  for (let y = 95; y < 490; y += 56) {
+    for (let x = 28; x < 245; x += 52) {
+      ctx.beginPath();
+      ctx.ellipse(x + ((y / 56) % 2 ? 18 : 0), y, 14, 20, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x + ((y / 56) % 2 ? 18 : 0), y, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  addNoise(ctx, 256, 512, 0.05, 1000);
+  return finalizeTexture(canvas);
+}
+
+export function createTeakWardrobeTexture() {
+  const { canvas, ctx } = makeCanvas(512, 1024);
+  ctx.fillStyle = '#8a4c22';
+  ctx.fillRect(0, 0, 512, 1024);
+  for (let i = 0; i < 260; i++) {
+    const x = Math.random() * 512;
+    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(35,16,6,0.16)' : 'rgba(220,155,88,0.10)';
+    ctx.fillRect(x, 0, 1.5 + Math.random() * 4, 1024);
+  }
+  addNoise(ctx, 512, 1024, 0.035, 1800);
+  return finalizeTexture(canvas);
+}
+
+export function createGuestLilacWallTexture() {
+  const { canvas, ctx } = makeCanvas(1024, 1024);
+  ctx.fillStyle = '#afa2af';
+  ctx.fillRect(0, 0, 1024, 1024);
+
+  // Distinct circular brown smudge on center-left + right-side moisture smudges (Photo 2)
+  drawGrimeBlobs(ctx, [
+    { x: 380, y: 690, r: 95, color: 'rgba(72,38,24,0.42)', sx: 1.0, sy: 0.9 },
+    { x: 820, y: 680, r: 160, color: 'rgba(56,42,40,0.28)', sx: 1.3, sy: 0.8 },
+    { x: 520, y: 420, r: 240, color: 'rgba(65,56,64,0.14)', sx: 1.6, sy: 1.2 }
+  ]);
+  addNoise(ctx, 1024, 1024, 0.06, 4800);
+  return finalizeTexture(canvas);
+}
+
+export function createTerracottaTilesTexture(repeatX = 4, repeatY = 2) {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  ctx.fillStyle = '#6e2e24';
+  ctx.fillRect(0, 0, 512, 512);
+  ctx.strokeStyle = 'rgba(28,14,10,0.55)';
+  ctx.lineWidth = 4;
+  for (let i = 0; i <= 512; i += 256) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+  }
+  // White hard-water / soap residue streaks
+  drawGrimeBlobs(ctx, [
+    { x: 140, y: 240, r: 120, color: 'rgba(225,220,210,0.28)', sx: 0.7, sy: 1.7 },
+    { x: 370, y: 260, r: 110, color: 'rgba(218,214,205,0.24)', sx: 0.8, sy: 1.6 }
+  ]);
+  addNoise(ctx, 512, 512, 0.06, 1800);
+  return finalizeTexture(canvas, { repeatX, repeatY });
+}
+
+export function createCreamStreakedTilesTexture(repeatX = 5, repeatY = 4) {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  ctx.fillStyle = '#cfc5b4';
+  ctx.fillRect(0, 0, 512, 512);
+  ctx.strokeStyle = 'rgba(72,62,52,0.48)';
+  ctx.lineWidth = 4;
+  for (let i = 0; i <= 512; i += 256) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+  }
+  drawGrimeBlobs(ctx, [
+    { x: 160, y: 310, r: 140, color: 'rgba(95,78,62,0.22)', sx: 1.3, sy: 1.1 },
+    { x: 390, y: 280, r: 130, color: 'rgba(88,72,58,0.20)', sx: 1.1, sy: 1.4 }
+  ]);
+  addNoise(ctx, 512, 512, 0.05, 1600);
+  return finalizeTexture(canvas, { repeatX, repeatY });
+}
+
+export function createGaneshaPlaqueTexture() {
+  const { canvas, ctx } = makeCanvas(256, 320);
+  // Sky-blue devotional backdrop + thin yellow/orange frame
+  ctx.fillStyle = '#3da3e0';
+  ctx.fillRect(0, 0, 256, 320);
+  ctx.strokeStyle = '#f2c249';
+  ctx.lineWidth = 14;
+  ctx.strokeRect(7, 7, 242, 306);
+
+  // Decorative top halo / arch
+  ctx.fillStyle = '#e8682c';
+  ctx.beginPath();
+  ctx.arc(128, 108, 62, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#f7d860';
+  ctx.beginPath();
+  ctx.arc(128, 108, 44, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Stylized Ganesha crown, head, trunk & saffron dhoti
+  ctx.fillStyle = '#d98a5c';
+  ctx.beginPath();
+  ctx.arc(128, 118, 28, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(98, 118, 12, 20, 0.2, 0, Math.PI * 2);
+  ctx.ellipse(158, 118, 12, 20, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+  // Crown
+  ctx.fillStyle = '#e8b62c';
+  ctx.beginPath();
+  ctx.moveTo(106, 94); ctx.lineTo(128, 56); ctx.lineTo(150, 94); ctx.closePath();
+  ctx.fill();
+  // Trunk & body
+  ctx.fillStyle = '#d98a5c';
+  ctx.fillRect(122, 126, 12, 34);
+  ctx.fillStyle = '#d93c2c';
+  ctx.fillRect(92, 152, 72, 92);
+  ctx.fillStyle = '#f5c742';
+  ctx.fillRect(98, 204, 60, 40);
+
+  // Red footer banner
+  ctx.fillStyle = '#9e1c20';
+  ctx.fillRect(16, 276, 224, 28);
+  return finalizeTexture(canvas);
+}
+
+export function createTealWireMeshTexture(repeatX = 6, repeatY = 8) {
+  const { canvas, ctx } = makeCanvas(256, 256);
+  ctx.clearRect(0, 0, 256, 256);
+  ctx.strokeStyle = '#1f7087';
+  ctx.lineWidth = 10;
+  for (let i = 0; i <= 256; i += 32) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
+  }
+  const tex = finalizeTexture(canvas, { repeatX, repeatY });
+  return tex;
+}
+
+export function createCementSackTexture() {
+  const { canvas, ctx } = makeCanvas(256, 256);
+  ctx.fillStyle = '#dad4c8';
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillStyle = '#a82226';
+  ctx.fillRect(24, 90, 208, 18);
+  ctx.fillStyle = '#22201e';
+  ctx.font = 'bold 24px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Zuari Cement', 128, 146);
+  addNoise(ctx, 256, 256, 0.08, 1400);
+  return finalizeTexture(canvas);
+}
+
+export function createLicensePlateTexture(text = 'MH12ZC8076') {
+  const { canvas, ctx } = makeCanvas(256, 64);
+  ctx.fillStyle = '#f2efe8';
+  ctx.fillRect(0, 0, 256, 64);
+  ctx.strokeStyle = '#222';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(3, 3, 250, 58);
+  ctx.fillStyle = '#151515';
+  ctx.font = 'bold 28px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(text, 128, 42);
+  return finalizeTexture(canvas);
+}

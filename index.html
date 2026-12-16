@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Maharshi — Door 106 | Abandoned Apartment 3D Walkthrough</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="app"></div>
+
+  <!-- Minimalist Atmospheric HUD -->
+  <div id="hud">
+    <div id="top-bar">
+      <div class="badge">
+        <span class="dot"></span>
+        <span>MAHARSHI &bull; DOOR 106</span>
+      </div>
+      <div id="room-label">Exterior Corridor</div>
+    </div>
+
+    <div id="crosshair"></div>
+
+    <!-- Quick Teleport / Camera Presets matching the 7 photos -->
+    <div id="presets">
+      <button data-preset="entry" class="active">1. Door 106 Entry</button>
+      <button data-preset="living">2. Living Room</button>
+      <button data-preset="yellowWall">3. Yellow Wall</button>
+      <button data-preset="dining">4. Dining &amp; Window</button>
+      <button data-preset="cupboard">5. Maroon Cupboard</button>
+      <button data-preset="pooja">6. Pooja Alcove</button>
+      <button data-preset="passage">7. Rear Passage</button>
+      <button data-preset="kitchen">8. Kitchen</button>
+      <button data-preset="washroom">9. Washroom</button>
+      <button data-preset="bedroom">10. Master Bedroom</button>
+      <button data-preset="guestBedroom">11. West Bedroom</button>
+      <button data-preset="attachedWashroom">12. Attached Washroom</button>
+      <button data-preset="gate">13. Exterior Gate</button>
+      <button data-preset="corridor">14. Building Corridor</button>
+      <button data-preset="staircase">15. Staircase</button>
+      <button data-preset="parking">16. Parking Lot</button>
+    </div>
+
+    <div id="controls-hint">
+      <span><b>Click</b> to Look</span>
+      <span><b>W A S D</b> Move</span>
+      <span><b>Shift</b> Sprint</span>
+      <span><b>E</b> Open Door</span>
+      <span><b>F</b> Flashlight</span>
+      <span><b>L</b> Lights</span>
+      <span><b>H</b> Hide HUD</span>
+      <span><b>[ / ]</b> Prev/Next</span>
+    </div>
+  </div>
+
+  <!-- Start / Click-to-Walkthrough Overlay -->
+  <div id="overlay">
+    <div class="card">
+      <div class="eyebrow">3D ARCHIVE &bull; EXACT RECREATION</div>
+      <h1>Maharshi — Door 106</h1>
+      <p>
+        First-person walkthrough reconstructed from your 7 reference photos in exact
+        abandoned condition: stained-glass entry, padlocked grilled vent, dusty floors,
+        wall soot, maroon showcase, Telugu calendar, pooja alcove, and rear passage.
+      </p>
+      <div class="controls-grid">
+        <div><strong>WASD / Arrows</strong><span>Walk</span></div>
+        <div><strong>Mouse</strong><span>Look Around</span></div>
+        <div><strong>F</strong><span>Toggle Flashlight</span></div>
+        <div><strong>L</strong><span>Toggle Dim Bulb</span></div>
+        <div><strong>1 – 7</strong><span>Jump to Photo Angles</span></div>
+        <div><strong>Esc</strong><span>Release Cursor</span></div>
+      </div>
+      <button id="start-btn">Enter Apartment 106</button>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

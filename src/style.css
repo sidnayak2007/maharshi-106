@@ -1,0 +1,238 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0b0a09;
+  color: #ede6d9;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  user-select: none;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+}
+
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+
+#top-bar {
+  position: absolute;
+  top: 16px;
+  left: 20px;
+  right: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  background: rgba(16, 14, 12, 0.72);
+  border: 1px solid rgba(226, 185, 115, 0.28);
+  border-radius: 999px;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  font-weight: 600;
+  backdrop-filter: blur(8px);
+}
+
+.badge .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d89b3c;
+  box-shadow: 0 0 8px #d89b3c;
+}
+
+#room-label {
+  padding: 7px 14px;
+  background: rgba(16, 14, 12, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  font-size: 13px;
+  color: #dcd4c6;
+  backdrop-filter: blur(8px);
+}
+
+#crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: rgba(255, 245, 225, 0.55);
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.6);
+}
+
+#presets {
+  position: absolute;
+  bottom: 42px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  pointer-events: auto;
+  max-width: 96vw;
+}
+
+#presets button {
+  padding: 4px 8px;
+  font-size: 11px;
+  color: #ddd4c5;
+  background: rgba(16, 14, 12, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  backdrop-filter: blur(6px);
+}
+
+#hud.minimal #top-bar,
+#hud.minimal #presets,
+#hud.minimal #controls-hint,
+#hud.minimal #crosshair {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#presets button:hover {
+  border-color: #d89b3c;
+  color: #fff;
+}
+
+#presets button.active {
+  background: rgba(216, 155, 60, 0.28);
+  border-color: #d89b3c;
+  color: #ffe3b0;
+}
+
+#controls-hint {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 12px;
+  padding: 4px 12px;
+  background: rgba(12, 11, 10, 0.72);
+  border-radius: 7px;
+  font-size: 10.5px;
+  color: #b7ae9e;
+  white-space: nowrap;
+}
+
+#controls-hint b {
+  color: #f0d7a8;
+  font-weight: 600;
+}
+
+#overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center, rgba(22, 18, 14, 0.75), rgba(8, 7, 6, 0.92));
+  backdrop-filter: blur(6px);
+  transition: opacity 0.25s ease;
+}
+
+#overlay.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.card {
+  max-width: 520px;
+  margin: 20px;
+  padding: 32px;
+  background: rgba(22, 19, 16, 0.94);
+  border: 1px solid rgba(216, 155, 60, 0.32);
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
+.eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: #d89b3c;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.card h1 {
+  font-size: 28px;
+  font-weight: 600;
+  margin-bottom: 12px;
+  color: #f5ede0;
+}
+
+.card p {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #bfb5a5;
+  margin-bottom: 20px;
+}
+
+.controls-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px 16px;
+  margin-bottom: 24px;
+  padding: 14px;
+  background: rgba(0, 0, 0, 0.28);
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.controls-grid div {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12.5px;
+}
+
+.controls-grid strong {
+  color: #f0d7a8;
+}
+
+.controls-grid span {
+  color: #a89f90;
+}
+
+#start-btn {
+  width: 100%;
+  padding: 13px 20px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #16120d;
+  background: linear-gradient(135deg, #e2ab52, #c7862c);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+#start-btn:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
