@@ -13,10 +13,10 @@ export function buildMasterWashroom(scene, addCollider) {
 
   const plasterBump = createPlasterBumpMap(2, 2);
   const matUpperLilac = new THREE.MeshStandardMaterial({ map: createLilacWallTexture(), bumpMap: plasterBump, bumpScale: 0.005, roughness: 0.92 });
-  const matCreamTiles = new THREE.MeshStandardMaterial({ map: createCreamStreakedTilesTexture(5, 4), bumpMap: createTileBumpMap(5, 4, 2), bumpScale: 0.008, roughness: 0.20, envMapIntensity: 1.0 });
-  const matCreamTilesSide = new THREE.MeshStandardMaterial({ map: createCreamStreakedTilesTexture(3, 4), bumpMap: createTileBumpMap(3, 4, 2), bumpScale: 0.008, roughness: 0.20, envMapIntensity: 1.0 });
-  const matTerraTiles = new THREE.MeshStandardMaterial({ map: createTerracottaTilesTexture(5, 2), bumpMap: createTileBumpMap(5, 2, 2), bumpScale: 0.008, roughness: 0.22, envMapIntensity: 1.0 });
-  const matTerraTilesSide = new THREE.MeshStandardMaterial({ map: createTerracottaTilesTexture(3, 2), bumpMap: createTileBumpMap(3, 2, 2), bumpScale: 0.008, roughness: 0.22, envMapIntensity: 1.0 });
+  const matCreamTiles = new THREE.MeshStandardMaterial({ map: createCreamStreakedTilesTexture(4, 2.5), bumpMap: createTileBumpMap(4, 2.5, 2), bumpScale: 0.008, roughness: 0.20, envMapIntensity: 1.0 });
+  const matCreamTilesSide = new THREE.MeshStandardMaterial({ map: createCreamStreakedTilesTexture(2.25, 2.5), bumpMap: createTileBumpMap(2.25, 2.5, 2), bumpScale: 0.008, roughness: 0.20, envMapIntensity: 1.0 });
+  const matTerraTiles = new THREE.MeshStandardMaterial({ map: createTerracottaTilesTexture(4, 1.5), bumpMap: createTileBumpMap(4, 1.5, 2), bumpScale: 0.008, roughness: 0.22, envMapIntensity: 1.0 });
+  const matTerraTilesSide = new THREE.MeshStandardMaterial({ map: createTerracottaTilesTexture(2.25, 1.5), bumpMap: createTileBumpMap(2.25, 1.5, 2), bumpScale: 0.008, roughness: 0.22, envMapIntensity: 1.0 });
   const matFloorTiles = new THREE.MeshStandardMaterial({ map: createTerracottaTilesTexture(4, 3), bumpMap: createTileBumpMap(4, 3, 2), bumpScale: 0.008, roughness: 0.40, envMapIntensity: 0.65 });
   const matCeiling = new THREE.MeshStandardMaterial({ map: createDampCeilingTexture(), bumpMap: plasterBump, bumpScale: 0.007, roughness: 0.94 });
 

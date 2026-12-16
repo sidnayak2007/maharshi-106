@@ -22,7 +22,12 @@ const EYE_HEIGHT = 1.58;
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.35));
+// Limit the post-processing buffers on large and high-density displays.
+function renderPixelRatio() {
+  const pixelBudget = 2200000;
+  return Math.min(window.devicePixelRatio, 1.5, Math.sqrt(pixelBudget / (innerWidth * innerHeight)));
+}
+renderer.setPixelRatio(renderPixelRatio());
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false;
@@ -35,7 +40,7 @@ app.appendChild(renderer.domElement);
 const pmremGenerator = new THREE.PMREMGenerator(renderer);
 const envTexture = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environment = envTexture;
-scene.environmentIntensity = 0.42;
+scene.environmentIntensity = 0.37;
 pmremGenerator.dispose();
 
 // =========================================================================
@@ -58,11 +63,11 @@ const { dustMotes } = buildClutter(scene);
 // =========================================================================
 // LIGHTING (Natural Window Daylight + Corridor Shadows + Flashlight + Sconces)
 // =========================================================================
-const hemiLight = new THREE.HemisphereLight(0xd9e1e8, 0x3b3124, 0.36);
+const hemiLight = new THREE.HemisphereLight(0xd9e1e8, 0x554739, 0.44);
 scene.add(hemiLight);
 
 // Dining Room East Window Daylight (streams through Semicircular Arch into Living Room)
-const windowDaylight = new THREE.SpotLight(0xfff5e4, 15.5, 14, Math.PI * 0.44, 0.58, 1.25);
+const windowDaylight = new THREE.SpotLight(0xfff2df, 17.0, 14, Math.PI * 0.44, 0.58, 1.25);
 windowDaylight.position.set(4.85, 1.85, 0.40);
 windowDaylight.target.position.set(-0.80, 0.55, 0.40);
 windowDaylight.castShadow = true;
@@ -89,7 +94,7 @@ kitchenFill.position.set(3.35, 2.25, 2.85);
 scene.add(kitchenFill);
 
 // Living Room Soft Ambient Bounce (kept subtle so shadows & corners stay rich)
-const livingFill = new THREE.PointLight(0xf3ead8, 1.15, 7.5, 1.5);
+const livingFill = new THREE.PointLight(0xf3ead8, 0.85, 7.5, 1.5);
 livingFill.position.set(-0.65, 2.40, 0.15);
 scene.add(livingFill);
 
@@ -226,7 +231,7 @@ function setInteriorLights(on) {
     mat.emissiveIntensity = on ? 0.35 : 0.02;
   }
 }
-setInteriorLights(true);
+setInteriorLights(false);
 
 // Handheld Flashlight attached to Camera ('F' key)
 const flashlight = new THREE.SpotLight(0xfff2d6, 0, 13, Math.PI * 0.22, 0.48, 1.2);
@@ -400,6 +405,7 @@ function applyPreset(name) {
   const p = PRESETS[name];
   if (!p) return;
   currentPresetIndex = p.btnIndex;
+  renderer.shadowMap.needsUpdate = true;
   playerFloorY = name === 'parking' ? -2.88 : 0;
   camera.position.copy(p.pos);
   yaw = p.yaw;
@@ -502,6 +508,7 @@ const keys = new Set();
 window.addEventListener('keydown', (e) => {
   const code = e.code;
   keys.add(code);
+  if (e.repeat) return;
   if (code === 'KeyE') toggleNearestDoor();
   if (code === 'KeyF') toggleFlashlight();
   if (code === 'KeyL') setInteriorLights(!interiorLightsOn);
@@ -763,6 +770,8 @@ function animate() {
     lastRoomName = nextRoom;
     roomLabel.textContent = nextRoom;
   }
+  // The open street illuminates the lower level. Fade its fill along the stairs.
+  parkingStreetLight.intensity = 1.6 * THREE.MathUtils.smoothstep(-playerFloorY, 0, 2.88);
   composer.render();
 }
 
@@ -771,10 +780,11 @@ window.addEventListener('resize', () => {
   const h = window.innerHeight;
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  const ratio = renderPixelRatio();
+  renderer.setPixelRatio(ratio);
   renderer.setSize(w, h);
+  composer.setPixelRatio(ratio);
   composer.setSize(w, h);
-  gtaoPass.setSize(w, h);
-  bloomPass.setSize(w, h);
 });
 
 animate();
