@@ -85,22 +85,33 @@ export function buildClutter(scene) {
   group.add(cableBundle);
 
   // Scattered 3D plaster chips, dust clumps & dry bits across Living & Dining floors
-  const chipMat = new THREE.MeshStandardMaterial({ color: 0x3b3228, roughness: 0.95 });
-  const flakeMat = new THREE.MeshStandardMaterial({ color: 0xa39784, roughness: 0.92 });
-  for (let i = 0; i < 95; i++) {
-    const inDining = i > 58;
-    const x = inDining ? 1.5 + Math.random() * 2.7 : -2.3 + Math.random() * 3.3;
-    const z = inDining ? -0.9 + Math.random() * 2.6 : -2.0 + Math.random() * 4.0;
-    const s = 0.008 + Math.random() * 0.022;
-    const chip = new THREE.Mesh(
-      new THREE.DodecahedronGeometry(s, 0),
-      Math.random() > 0.3 ? chipMat : flakeMat
-    );
-    chip.scale.set(1.3, 0.35, 1.0);
-    chip.position.set(x, 0.005, z);
-    chip.rotation.y = Math.random() * Math.PI * 2;
-    group.add(chip);
+  const chips = new THREE.InstancedMesh(
+    new THREE.DodecahedronGeometry(1, 0),
+    new THREE.MeshStandardMaterial({ roughness: 0.94 }),
+    140
+  );
+  const chip = new THREE.Object3D();
+  const color = new THREE.Color();
+  for (let i = 0; i < chips.count; i++) {
+    const dining = i >= 84;
+    const xMin = dining ? 1.5 : -2.45;
+    const zMin = dining ? -0.94 : -2.05;
+    const width = dining ? 2.75 : 3.55;
+    const depth = dining ? 2.68 : 4.25;
+    const x = xMin + Math.random() * width;
+    // Fine debris collects at skirtings. Keep the centre of the room sparse.
+    const edge = Math.random() ** 3 * depth / 2;
+    const z = zMin + (i % 2 ? edge : depth - edge);
+    const size = 0.003 + Math.random() ** 2 * 0.016;
+    chip.position.set(x, size * 0.26, z);
+    chip.scale.set(size * 1.4, size * 0.32, size);
+    chip.rotation.y = Math.random() * 2 * Math.PI;
+    chip.updateMatrix();
+    chips.setMatrixAt(i, chip.matrix);
+    chips.setColorAt(i, color.setHex(i % 3 ? 0x655444 : 0xc4b39c));
   }
+  chips.receiveShadow = true;
+  group.add(chips);
 
   // =========================================================================
   // 3. MAROON CUPBOARD CONTENTS (Image 5)

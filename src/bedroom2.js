@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {
   createCreamWallTexture,
   createGuestLilacWallTexture,
+  createWindowScreenTexture,
   createDustyTileFloorTexture,
   createGraniteSkirtingTexture,
   createTeakWardrobeTexture,
@@ -127,6 +128,17 @@ export function buildGuestBedroom(scene, addCollider) {
     makeBox(0.05, 1.24, 0.10, wx, 1.40, -5.24, matSwitch);
   }
   makeBox(1.46, 1.18, 0.02, -2.57, 1.40, -5.28, matFrostedGlass, { cast: false });
+
+  // Mesh screens cover the centre and right bays in the west bedroom.
+  const screen = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.93, 1.16),
+    new THREE.MeshStandardMaterial({
+      map: createWindowScreenTexture(), transparent: true, depthWrite: false,
+      roughness: 0.94, side: THREE.DoubleSide
+    })
+  );
+  screen.position.set(-2.33, 1.40, -5.247);
+  group.add(screen);
 
   // White security grilles + arched tops across all 3 bays
   for (let gx = -3.20; gx <= -1.94; gx += 0.13) {

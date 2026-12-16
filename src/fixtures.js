@@ -234,14 +234,17 @@ export function buildFixtures(scene) {
   });
 
   function createCurtainPanel(zPos, width) {
-    const geo = new THREE.PlaneGeometry(width, 1.66, 12, 10);
+    const geo = new THREE.PlaneGeometry(width, 1.66, 32, 12);
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const px = pos.getX(i);
       const py = pos.getY(i);
       // Natural vertical pleats + slight inward sway toward bottom
-      const wave = Math.sin(px * 26) * 0.025;
-      pos.setZ(i, wave - (0.83 - py) * 0.01);
+      const drop = (0.83 - py) / 1.66;
+      const fold = (px / width + 0.5) * 7 * Math.PI;
+      pos.setX(i, px * (0.8 + 0.3 * drop) + 0.012 * drop * Math.sin(fold));
+      pos.setY(i, py + 0.014 * drop * drop * Math.cos(fold));
+      pos.setZ(i, (0.017 + 0.018 * drop) * Math.sin(fold + 0.3 * drop));
     }
     geo.computeVertexNormals();
     const mesh = new THREE.Mesh(geo, curtainMat);
@@ -251,7 +254,7 @@ export function buildFixtures(scene) {
     group.add(mesh);
   }
   // Exact curtain bunching from Image 4: left bay panel & right edge panel, clear of calendar
-  createCurtainPanel(0.00, 0.34);
+  createCurtainPanel(0.42, 0.42);
   createCurtainPanel(1.18, 0.34);
 
   // Telugu Temple Wall Calendar hanging over center mullion (Image 4)
@@ -262,7 +265,7 @@ export function buildFixtures(scene) {
   });
   const calendar = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.52), calMat);
   calendar.rotation.y = -Math.PI / 2;
-  calendar.position.set(4.26, 1.72, 0.42);
+  calendar.position.set(4.245, 1.72, 0.42);
   calendar.castShadow = true;
   group.add(calendar);
 

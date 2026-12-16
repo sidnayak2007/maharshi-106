@@ -177,7 +177,13 @@ export function buildKitchen(scene, addCollider) {
   // 4. L-SHAPED COUNTERTOP, SINK, RED TRAY & OPEN WING
   // =========================================================================
   // Main South Countertop (x = 2.20..4.95, z = 3.33..3.95, y = 0.85)
-  makeBox(2.75, 0.04, 0.62, 3.575, 0.84, 3.64, matCounter, { collide: true });
+  // Leave the bowl opening clear through the stone and the cabinet below.
+  makeBox(0.75, 0.04, 0.62, 2.575, 0.84, 3.64, matCounter);
+  makeBox(1.68, 0.04, 0.62, 4.11, 0.84, 3.64, matCounter);
+  for (const z of [3.405, 3.875]) {
+    makeBox(0.32, 0.04, 0.15, 3.11, 0.84, z, matCounter);
+  }
+  addCollider(2.20, 4.95, 3.33, 3.95);
   // East L-Return Countertop (x = 4.33..4.95, z = 2.15..3.33, y = 0.85)
   makeBox(0.62, 0.04, 1.18, 4.64, 0.84, 2.74, matCounter, { collide: true });
 
@@ -201,9 +207,16 @@ export function buildKitchen(scene, addCollider) {
   group.add(lowTap);
 
   // Stainless Steel Sink + Drainboard centered in front of doorway (x = 2.86..3.76)
-  makeBox(0.92, 0.015, 0.48, 3.31, 0.865, 3.64, matSinkSteel);
-  // Dark recessed sink basin on right (x = 2.92..3.30)
-  makeBox(0.38, 0.03, 0.38, 3.11, 0.86, 3.64, new THREE.MeshStandardMaterial({ color: 0x3b3e40, roughness: 0.4, metalness: 0.6 }));
+  makeBox(0.46, 0.014, 0.46, 3.52, 0.867, 3.64, matSinkSteel);
+  // A pressed steel bowl has narrow rolled lips and a darker recessed drain.
+  for (const x of [2.928, 3.292]) makeBox(0.044, 0.016, 0.44, x, 0.868, 3.64, matSinkSteel);
+  for (const z of [3.452, 3.828]) makeBox(0.32, 0.016, 0.056, 3.11, 0.868, z, matSinkSteel);
+  for (const x of [2.955, 3.265]) makeBox(0.012, 0.14, 0.32, x, 0.80, 3.64, matSinkSteel);
+  for (const z of [3.485, 3.795]) makeBox(0.32, 0.14, 0.012, 3.11, 0.80, z, matSinkSteel);
+  makeBox(0.32, 0.015, 0.32, 3.11, 0.736, 3.64, matSinkSteel);
+  const strainer = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.004, 16), matIron);
+  strainer.position.set(3.11, 0.746, 3.64);
+  group.add(strainer);
   // Drainboard grooves + dusty wooden stick on left (x = 3.36..3.74)
   for (let gx = 3.38; gx <= 3.72; gx += 0.04) {
     makeBox(0.012, 0.008, 0.36, gx, 0.875, 3.64, matSinkSteel);
@@ -251,7 +264,8 @@ export function buildKitchen(scene, addCollider) {
   // 5. LOWER BLUE-FRAMED YELLOW CABINETS & 3-DRAWER STACK
   // =========================================================================
   // Blue base plinth & carcass under South counter (x = 2.80..4.95)
-  makeBox(2.15, 0.82, 0.58, 3.875, 0.41, 3.66, matBlueFrame);
+  makeBox(2.15, 0.82, 0.04, 3.875, 0.41, 3.39, matBlueFrame);
+  makeBox(2.15, 0.06, 0.58, 3.875, 0.03, 3.66, matBlueFrame);
   // Blue carcass under East L-counter (x = 4.35..4.95, z = 2.15..3.35)
   makeBox(0.58, 0.82, 1.20, 4.65, 0.41, 2.75, matBlueFrame);
 
@@ -279,32 +293,45 @@ export function buildKitchen(scene, addCollider) {
   // 6. UPPER BLUE-YELLOW GLASS CABINETS + OPEN SHELF + LOFT STORAGE
   // =========================================================================
   // Blue upper cabinet box along South wall (x = 2.78..4.95, y = 1.48..2.18, z = 3.60..3.95)
-  makeBox(2.17, 0.70, 0.34, 3.865, 1.83, 3.78, matBlueFrame);
+  for (const y of [1.50, 2.16]) makeBox(2.17, 0.04, 0.34, 3.865, y, 3.78, matBlueFrame);
+  makeBox(2.17, 0.66, 0.025, 3.865, 1.83, 3.936, matDarkWood);
+  makeBox(2.17, 0.018, 0.29, 3.865, 1.78, 3.78, matBlueFrame);
+  for (const x of [2.79, 4.94]) makeBox(0.025, 0.66, 0.34, x, 1.83, 3.78, matBlueFrame);
 
-  // 5 Yellow Doors with Arched Glass Windows (Photos 1 & 2)
+  // Model the scalloped aperture so the recessed shelf is visible through the glass.
   function addArchedGlassDoor(cx, width) {
-    const dGroup = new THREE.Group();
-    dGroup.position.set(cx, 1.83, 3.60);
-    // Yellow rails/stiles around central glass pane
-    const mk = (w, h, x, y, m) => {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.025), m);
-      mesh.position.set(x, y, 0);
-      dGroup.add(mesh);
-    };
-    mk(width - 0.02, 0.11, 0, -0.26, matYellowDoor); // Bottom rail
-    mk(width - 0.02, 0.11, 0, 0.26, matYellowDoor);  // Top rail
-    mk(0.075, 0.44, -width / 2 + 0.045, 0, matYellowDoor);
-    mk(0.075, 0.44, width / 2 - 0.045, 0, matYellowDoor);
-    // Dark glass pane
-    const glass = new THREE.Mesh(new THREE.PlaneGeometry(width - 0.16, 0.42), matGlass);
-    glass.position.z = -0.005;
-    dGroup.add(glass);
-    // Black handle
-    mk(0.014, 0.08, width / 2 - 0.055, -0.18, matIron);
-    group.add(dGroup);
+    const face = new THREE.Shape();
+    const half = width / 2;
+    face.moveTo(-half, -0.32);
+    face.lineTo(half, -0.32);
+    face.lineTo(half, 0.32);
+    face.lineTo(-half, 0.32);
+    face.closePath();
+    const pane = new THREE.Shape();
+    const edge = half - 0.052;
+    pane.moveTo(-edge, -0.215);
+    pane.lineTo(-edge, 0.185);
+    pane.bezierCurveTo(-edge * 0.5, 0.18, -edge * 0.6, 0.252, 0, 0.252);
+    pane.bezierCurveTo(edge * 0.6, 0.252, edge * 0.5, 0.18, edge, 0.185);
+    pane.lineTo(edge, -0.215);
+    pane.closePath();
+    face.holes.push(pane);
+    const geo = new THREE.ExtrudeGeometry(face, { depth: 0.018, bevelEnabled: false });
+    // ExtrudeGeometry emits local XY as UVs. Map the front to the painted panel.
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / width + 0.5, uv.getY(i) / 0.64 + 0.5);
+    const panel = new THREE.Mesh(geo, matYellowDoor);
+    panel.position.set(cx, 1.83, 3.587);
+    panel.receiveShadow = true;
+    group.add(panel);
+    const glass = new THREE.Mesh(new THREE.ShapeGeometry(pane), matGlass);
+    glass.rotation.y = Math.PI;
+    glass.position.set(cx, 1.83, 3.61);
+    group.add(glass);
+    makeBox(0.014, 0.08, 0.025, cx + half - 0.03, 1.59, 3.575, matIron);
   }
   const upperDoorX = [2.99, 3.41, 3.83, 4.25, 4.68];
-  upperDoorX.forEach((ux) => addArchedGlassDoor(ux, 0.39));
+  upperDoorX.forEach((ux) => addArchedGlassDoor(ux, 0.409));
 
   // Hanging Blue Spice Shelf under left upper cabinets (x = 3.72..4.95, y = 1.28)
   makeBox(1.22, 0.025, 0.22, 4.33, 1.28, 3.84, matBlueFrame);

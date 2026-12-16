@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {
   createDustyTileFloorTexture,
   createTealWireMeshTexture,
+  createRubberMatTexture,
   createCementSackTexture,
   createLicensePlateTexture,
   createDeityTileTexture,
@@ -29,8 +30,7 @@ export function buildParkingLot(scene, addCollider) {
   const matTealFrame = new THREE.MeshStandardMaterial({ color: 0x176985, roughness: 0.48, metalness: 0.42, envMapIntensity: 0.75 });
   const matTealMesh = new THREE.MeshStandardMaterial({
     map: createTealWireMeshTexture(5, 7),
-    transparent: true,
-    alphaTest: 0.25,
+    alphaTest: 0.28,
     side: THREE.DoubleSide,
     roughness: 0.45
   });
@@ -92,7 +92,14 @@ export function buildParkingLot(scene, addCollider) {
   // 2. FOOT-OF-STAIRS DETAILS: DOORMAT, LEANING PLANKS, OVERHEAD PIPES
   // =========================================================================
   // Black honeycomb rubber doormat at foot of bottom stairs
-  makeBox(0.56, 0.02, 0.78, -2.42, Y0 + 0.01, 3.04, matIron);
+  const mat = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.56, 0.78),
+    new THREE.MeshStandardMaterial({ map: createRubberMatTexture(), roughness: 0.98, alphaTest: 0.45 })
+  );
+  mat.rotation.x = -Math.PI / 2;
+  mat.position.set(-2.42, Y0 + 0.013, 3.04);
+  mat.receiveShadow = true;
+  group.add(mat);
 
   // Leaning wooden planks & boards along left black stair railing (z = 2.48)
   for (let i = 0; i < 6; i++) {
